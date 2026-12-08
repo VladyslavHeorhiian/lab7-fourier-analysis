@@ -50,3 +50,40 @@ def idft_approx(X, M):
     W = np.exp(2j * np.pi * k * n / N)
 
     return np.real(W @ X_trunc / N)
+
+def fft_recursive(x):
+    N = x.size
+
+    if N <= 1:
+        return x.astype(np.complex128)
+
+    even = fft_recursive(x[::2])
+    odd = fft_recursive(x[1::2])
+
+    factor = np.exp(-2j * np.pi * np.arange(N // 2) / N) * odd
+
+    return np.concatenate([even + factor, even - factor])
+
+if np.allclose(dft_matrix(x), np.fft.fft(x)):
+    print("dft_matrix працює точно")
+else:
+    print("шось не так( підстава")
+
+if np.allclose(fft_recursive(x), np.fft.fft(x)):
+    print("fft_recursive працює точно")
+else:
+    print("шось не так( переробляй!")
+
+x_test = rng.normal(0, sigma, 1024)
+
+start_time = time.perf_counter()
+dft_matrix(x_test)
+dft_time = time.perf_counter() - start_time
+
+start_time = time.perf_counter()
+fft_recursive(x_test)
+fft_time = time.perf_counter() - start_time
+
+print(f"Час виконання dft_matrix: {dft_time * 1000:.2f} мс")
+print(f"Час виконання fft_recursive: {fft_time * 1000:.2f} мс")
+print(f"Прискорення: {dft_time / fft_time:.2f}")

@@ -27,3 +27,26 @@ if np.array_equal(t, t_loaded) and np.array_equal(x, x_loaded):
     print("Початкові та збережені масиви однакові")
 else:
     print("шось не так(")
+
+def dft_matrix(x: np.ndarray) -> np.ndarray:
+    N = x.size
+    n = np.arange(N)
+    k = n.reshape((N, 1))
+    W = np.exp(-2j * np.pi * k * n / N)
+    return W @ x
+
+def idft_approx(X, M):
+    N = X.size
+
+    X_trunc = np.zeros_like(X, dtype=np.complex128)
+
+    X_trunc[0] = X[0]
+    X_trunc[1:M+1] = X[1:M+1]
+    X_trunc[-M:] = X[-M:]
+
+    n = np.arange(N)
+    k = n.reshape((N, 1))
+
+    W = np.exp(2j * np.pi * k * n / N)
+
+    return np.real(W @ X_trunc / N)

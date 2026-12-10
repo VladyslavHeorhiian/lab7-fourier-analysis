@@ -87,3 +87,18 @@ fft_time = time.perf_counter() - start_time
 print(f"Час виконання dft_matrix: {dft_time * 1000:.2f} мс")
 print(f"Час виконання fft_recursive: {fft_time * 1000:.2f} мс")
 print(f"Прискорення: {dft_time / fft_time:.2f}")
+
+X = dft_matrix(x)
+rmse_values = []
+
+for M in range(1, N // 2 + 1):
+    x_rec = idft_approx(X, M)
+    rmse = np.sqrt(np.mean((x - x_rec) ** 2))
+    rmse_values.append(rmse)
+
+for i, rmse in enumerate(rmse_values, start=1):
+    if rmse <= RMSEmax:
+        Mopt = i
+        break
+print(f"Оптимальна кількість гармонік: {Mopt}")
+print(f"RMSE: {rmse_values[Mopt - 1]:.3f}")

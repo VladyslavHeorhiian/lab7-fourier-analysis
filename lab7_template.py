@@ -2,6 +2,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 import time
 
+plt.rcParams["figure.figsize"] = (12.5, 8.5)
+plt.rcParams["font.size"] = 10
+plt.rcParams["axes.grid"] = True
+plt.rcParams["grid.linestyle"] = ":"
+plt.rcParams["grid.alpha"] = 0.7
+
 N = 256
 sigma = 0.25
 T = 1.0
@@ -84,8 +90,8 @@ start_time = time.perf_counter()
 fft_recursive(x_test)
 fft_time = time.perf_counter() - start_time
 
-print(f"Час виконання dft_matrix: {dft_time * 1000:.2f} мс")
-print(f"Час виконання fft_recursive: {fft_time * 1000:.2f} мс")
+print(f"Час виконання dft_matrix: {dft_time * 1000:.4f} мс")
+print(f"Час виконання fft_recursive: {fft_time * 1000:.4f} мс")
 print(f"Прискорення: {dft_time / fft_time:.2f}")
 
 X = dft_matrix(x)
@@ -98,7 +104,81 @@ for M in range(1, N // 2 + 1):
 
 for i, rmse in enumerate(rmse_values, start=1):
     if rmse <= RMSEmax:
-        Mopt = i
+        M_opt = i
         break
-print(f"Оптимальна кількість гармонік: {Mopt}")
-print(f"RMSE: {rmse_values[Mopt - 1]:.3f}")
+print(f"Оптимальна кількість гармонік: {M_opt}")
+print(f"RMSE: {rmse_values[M_opt - 1]:.3f}")
+
+#графіка
+fig, axes = plt.subplots(2, 2, layout="constrained")
+
+x_M1 = idft_approx(X, M1)
+x_M2 = idft_approx(X, M2)
+x_M_opt = idft_approx(X, M_opt)
+
+axes[0, 0].plot(t, x, label="Original signal", linewidth=0.5)
+axes[0, 0].plot(t, x_M1, label=f"M1 = {M1} signal", linestyle="--")
+axes[0, 0].plot(t, x_M2, label=f"M2 = {M2} signal", linestyle=":")
+axes[0, 0].plot(t, x_M_opt, label=f"M_opt = {M_opt} signal", linestyle="-.")
+
+axes[0, 0].legend()
+axes[0, 0].set_title("Осцилограма сигналів")
+axes[0, 0].set_xlabel("Час, с")
+axes[0, 0].set_ylabel("Амплітуда сигналу")
+
+
+f = np.arange(N // 2 + 1) * fs / N
+amplitude = 2 * np.abs(X[:N // 2 + 1]) / N
+amplitude[0] /= 2
+amplitude[-1] /= 2
+axes[0, 1].bar(f, amplitude, label="Спектр")
+axes[0, 1].legend()
+axes[0, 1].set_title("Амплітудний спектр сигналу")
+axes[0, 1].set_xlabel("Частота, Гц")
+axes[0, 1].set_ylabel("Амплітуда сигналу")
+axes[0, 1].annotate("Основна частота", xy=(5, amplitude[5]), xytext=(25, 2), arrowprops=dict(arrowstyle="->"))
+
+info = (
+    f"Перевірка DFT: {np.allclose(dft_matrix(x), np.fft.fft(x))}\n"
+    f"Перевірка FFT: {np.allclose(fft_recursive(x), np.fft.fft(x))}\n"
+    f"Час DFT: {dft_time * 1000:.4f} мс\n"
+    f"Час FFT: {fft_time * 1000:.4f} мс\n"
+    f"Прискорення: {dft_time / fft_time:.2f}"
+)
+
+axes[0, 1].text(
+    0.95, 0.95, info,
+    transform=axes[0, 1].transAxes,
+    ha="right",
+    va="top"
+)
+
+
+M_values = np.arange(1, N // 2 + 1)
+axes[1, 0].plot(M_values, rmse_values, label="RMSE")
+axes[1, 0].set_yscale("log")
+axes[1, 0].axhline(RMSEmax, linestyle="--", label="RMSEmax")
+axes[1, 0].annotate(f"M_opt = {M_opt}", xy=(M_opt, rmse_values[M_opt - 1]), xytext=(M_opt + 15, 1), arrowprops=dict(arrowstyle="->"))
+axes[1, 0].set_title("Залежність RMSE від кількості гармонік")
+axes[1, 0].set_xlabel("Кількість гармонік M")
+axes[1, 0].set_ylabel("RMSE")
+axes[1, 0].legend()
+
+
+residuals = x - x_M_opt
+mu = np.mean(residuals)
+std = np.std(residuals)
+axes[1, 1].hist(residuals, bins=18, density=True, label="Залишки")
+
+z = np.linspace(residuals.min(), residuals.max(), 200)
+pdf = np.exp(-(z - mu)**2 / (2 * std**2)) / (std * np.sqrt(2 * np.pi))
+axes[1, 1].plot(z, pdf, color="red", label="Нормальний розподіл")
+
+axes[1, 1].set_title("Гістограма залишків")
+axes[1, 1].set_xlabel("Похибка апроксимації")
+axes[1, 1].set_ylabel("Щільність ймовірності")
+axes[1, 1].legend()
+
+fig.savefig("fourier_analysis_report.png", dpi=300, bbox_inches="tight")
+
+plt.show()
